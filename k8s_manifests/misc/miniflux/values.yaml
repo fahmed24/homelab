@@ -2,7 +2,7 @@ image:
   # -- image repository
   repository: ghcr.io/miniflux/miniflux
   # -- image tag
-  tag: 2.2.5
+  tag: 2.3.5
 
 # -- environment variables. [[ref]](https://miniflux.app/docs/configuration.html)
 # @default -- See [values.yaml](./values.yaml)
