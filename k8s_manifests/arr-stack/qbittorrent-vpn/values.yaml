@@ -13,7 +13,7 @@ qbittorrent:
 
 gluetun:
   image:
-    tag: v3.41.3
+    tag: 3.41.4-rc2
   env:
     TZ: America/Los_Angeles
     VPN_SERVICE_PROVIDER: nordvpn
