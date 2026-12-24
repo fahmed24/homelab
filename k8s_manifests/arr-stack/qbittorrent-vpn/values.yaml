@@ -29,3 +29,37 @@ gluetun:
     # Constrains all containers to communicate only through VPN
     FIREWALL_OUTBOUND_SUBNETS: "10.5.0.0/24"
     DNS_ADDRESS: 192.168.1.2
+  # Hold back qBittorrent until the VPN is healthy, so tun0 exists when it starts
+  startupProbe:
+    exec:
+      command: ["/gluetun-entrypoint", "healthcheck"]
+    periodSeconds: 5
+    timeoutSeconds: 5
+    failureThreshold: 36
+
+initContainers:
+  # Bind qBittorrent to the VPN interface. Patched in place because qBittorrent
+  # rewrites this file at runtime, so it can't be mounted from a ConfigMap.
+  # Skipped on a brand-new config volume; restart the pod once in that case.
+  - name: bind-tun0
+    image: busybox:1.36
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        set -eu
+        CONF=/config/qBittorrent/qBittorrent.conf
+        [ -f "$CONF" ] || { echo "no config yet, skipping"; exit 0; }
+        grep -q '^\[BitTorrent\]' "$CONF" || printf '\n[BitTorrent]\n' >> "$CONF"
+        awk '
+          /^Session\\Interface(Name)?=/ { next }
+          { print }
+          /^\[BitTorrent\]/ {
+            print "Session\\Interface=tun0"
+            print "Session\\InterfaceName=tun0"
+          }
+        ' "$CONF" > /tmp/qbt.conf
+        cat /tmp/qbt.conf > "$CONF"
+        echo "bound to tun0"
+    volumeMounts:
+      - name: config
+        mountPath: /config
