@@ -28,3 +28,4 @@ gluetun:
           name: wireguard-private-key
     # Constrains all containers to communicate only through VPN
     FIREWALL_OUTBOUND_SUBNETS: "10.5.0.0/24"
+    DNS_ADDRESS: 192.168.1.2
