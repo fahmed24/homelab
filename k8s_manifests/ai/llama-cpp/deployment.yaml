@@ -79,7 +79,7 @@ spec:
               mountPath: /models
           resources:
             requests:
-              cpu: "4"
+              cpu: 500m
               memory: 20Gi
             limits:
               memory: 28Gi
