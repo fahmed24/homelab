@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-cpp
+  namespace: llama-cpp-app
+  labels:
+    app: llama-cpp
+spec:
+  replicas: 1
+  # RWO volume and a scarce GPU slot: old pod must exit before the new one starts
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: llama-cpp
+  template:
+    metadata:
+      labels:
+        app: llama-cpp
+    spec:
+      runtimeClassName: nvidia
+      automountServiceAccountToken: false
+      containers:
+        - name: llama-cpp
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13741
+          env:
+            # Downloaded from Hugging Face on first start, then read from the PVC
+            - name: LLAMA_ARG_HF_REPO
+              value: SC117/Qwen4-35B-A3B-abliterated-UD-GGUF:UD-Q4_K_M
+            - name: LLAMA_CACHE
+              value: /models
+            # Model name exposed on /v1/models
+            - name: LLAMA_ARG_ALIAS
+              value: qwen4-35b-a3b
+            - name: LLAMA_ARG_CTX_SIZE
+              value: "32768"
+            - name: LLAMA_ARG_N_PARALLEL
+              value: "1"
+            # 8GB VRAM: all layers on GPU, but MoE experts of the first 36 layers in RAM.
+            # Raise toward 40 on CUDA OOM, lower for speed if VRAM is spare.
+            - name: LLAMA_ARG_N_GPU_LAYERS
+              value: "99"
+            - name: LLAMA_ARG_N_CPU_MOE
+              value: "36"
+            # Embedding table stays off the GPU and is read from disk on demand
+            - name: LLAMA_ARG_OVERRIDE_TENSOR
+              value: per_layer_token_embd=CPU
+            - name: LLAMA_ARG_LOAD_MODE
+              value: mmap
+            - name: LLAMA_ARG_LAZY_MODE
+              value: "on"
+            # Quantized KV cache; needs flash attention
+            - name: LLAMA_ARG_FLASH_ATTN
+              value: "on"
+            - name: LLAMA_ARG_CACHE_TYPE_K
+              value: q8_0
+            - name: LLAMA_ARG_CACHE_TYPE_V
+              value: q8_0
+            # Prompt cache in RAM, MiB (default 8192)
+            - name: LLAMA_ARG_CACHE_RAM
+              value: "2048"
+            # Text only: skips the vision projector to save ~0.9GB VRAM
+            - name: LLAMA_ARG_MMPROJ_AUTO
+              value: "false"
+            # Sampling defaults, clients can override per request
+            - name: LLAMA_ARG_TEMPERATURE
+              value: "1.0"
+            - name: LLAMA_ARG_TOP_P
+              value: "0.95"
+            - name: LLAMA_ARG_TOP_K
+              value: "20"
+            - name: LLAMA_ARG_MIN_P
+              value: "0.0"
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: models
+              mountPath: /models
+          resources:
+            requests:
+              cpu: "4"
+              memory: 20Gi
+            limits:
+              memory: 28Gi
+              nvidia.com/gpu: 1
+          # Allows 2h for the first model download (~35GB)
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 720
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llama-cpp-models
