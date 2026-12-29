@@ -26,14 +26,19 @@ spec:
           env:
             # Downloaded from Hugging Face on first start, then read from the PVC
             - name: LLAMA_ARG_HF_REPO
-              value: unsloth/Qwen3.5-9B-GGUF:Q4_K_M
+              value: unsloth/gemma-4-12B-it-qat-GGUF:UD-Q4_K_XL
             - name: LLAMA_CACHE
               value: /models
             # Model name exposed on /v1/models
             - name: LLAMA_ARG_ALIAS
-              value: qwen3.5-9b
+              value: gemma-4-12b
+            # Tight fit: 6.7GB of weights on an 8GB card. If startup runs out of
+            # VRAM, lower UBATCH to 128 first, then CTX_SIZE to 6144.
             - name: LLAMA_ARG_CTX_SIZE
-              value: "32768"
+              value: "8192"
+            # Smaller compute buffer (default 512), slightly slower prompt reading
+            - name: LLAMA_ARG_UBATCH
+              value: "256"
             - name: LLAMA_ARG_N_PARALLEL
               value: "1"
             # Whole model on the GPU. Fails at startup if VRAM is short,
@@ -63,7 +68,7 @@ spec:
             - name: LLAMA_ARG_TOP_P
               value: "0.95"
             - name: LLAMA_ARG_TOP_K
-              value: "20"
+              value: "64"
             - name: LLAMA_ARG_MIN_P
               value: "0.0"
           ports:
@@ -79,7 +84,7 @@ spec:
             limits:
               memory: 8Gi
               nvidia.com/gpu: 1
-          # Allows 1h for the first model download (~5.7GB)
+          # Allows 1h for the first model download (~6.7GB)
           startupProbe:
             httpGet:
               path: /health
