@@ -26,7 +26,7 @@ spec:
           env:
             # Downloaded from Hugging Face on first start, then read from the PVC
             - name: LLAMA_ARG_HF_REPO
-              value: mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF:Q4_K_M
+              value: unsloth/Qwen3.5-9B-GGUF:Q4_K_M
             - name: LLAMA_CACHE
               value: /models
             # Model name exposed on /v1/models
@@ -53,9 +53,13 @@ spec:
             # Text only: skips the vision projector to save VRAM
             - name: LLAMA_ARG_MMPROJ_AUTO
               value: "false"
-            # Sampling defaults, clients can override per request
+            # No thinking phase: summarizing doesn't need it and it is much faster
+            - name: LLAMA_ARG_REASONING
+              value: "off"
+            # Sampling defaults, clients can override per request.
+            # Low temperature keeps digests close to the source text.
             - name: LLAMA_ARG_TEMPERATURE
-              value: "1.0"
+              value: "0.3"
             - name: LLAMA_ARG_TOP_P
               value: "0.95"
             - name: LLAMA_ARG_TOP_K
@@ -75,7 +79,7 @@ spec:
             limits:
               memory: 8Gi
               nvidia.com/gpu: 1
-          # Allows 1h for the first model download (~5.6GB)
+          # Allows 1h for the first model download (~5.7GB)
           startupProbe:
             httpGet:
               path: /health
