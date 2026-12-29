@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: miniflux-digest
+  namespace: miniflux-app
+  labels:
+    app: miniflux-digest
+spec:
+  schedule: "0 9 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  # If the cluster was down at 9:00, still run up to 6 hours late
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # Try once more if the model server was unavailable
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: miniflux-digest
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: digest
+              image: python:3.13-slim
+              command: ["python", "-u", "/app/digest.py", "--save", "--mark-read"]
+              env:
+                - name: TZ
+                  value: America/Los_Angeles
+                - name: DIGEST_OUT
+                  value: /tmp/out
+                - name: MINIFLUX_URL
+                  value: http://miniflux.miniflux-app.svc:8080
+                # Used for the link of the digest entry
+                - name: MINIFLUX_PUBLIC_URL
+                  value: https://miniflux.fahmed.org
+                - name: LLAMA_URL
+                  value: http://llama-cpp.llama-cpp-app.svc:8080
+                # From Vault, kv/miniflux
+                - name: MINIFLUX_AI
+                  valueFrom:
+                    secretKeyRef:
+                      name: miniflux-secrets
+                      key: digest-api-token
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: app
+                  mountPath: /app
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: app
+              configMap:
+                name: miniflux-digest
+            - name: tmp
+              emptyDir: {}
