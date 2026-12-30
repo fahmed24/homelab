@@ -12,8 +12,8 @@ spec:
         url: oci://ghcr.io/m0nsterrr/helm-charts/flaresolverr
         chartRevision: 2.4.0
       - app: jellyfin
-        url: https://beluga-cloud.github.io/charts
-        chartRevision: 2.3.0
+        url: https://djjudas21.github.io/charts
+        chartRevision: 4.1.4
       - app: prowlarr
         url: https://charts.pree.dev
         chartRevision: 1.50.1
