@@ -22,11 +22,5 @@ jellyfin:
   mediaVolumes:
     - name: media-share
       readOnly: false
-      volumeSpec:
-        accessModes:
-          - ReadWriteMany
-        capacity:
-          storage: 18000Gi
-        nfs:
-          path: /export/media-share/media
-          server: 192.168.1.11
+      # PV/PVC defined in jellyfin-media.yaml; this chart does not create NFS PVs
+      existingClaim: jellyfin-media
