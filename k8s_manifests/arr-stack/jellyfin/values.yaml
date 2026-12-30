@@ -5,10 +5,10 @@ images:
 resources:
   jellyfin:
     requests:
-      cpu: 2
+      cpu: "2"
       memory: 2Gi
     limits:
-      cpu: 4
+      cpu: "4"
       memory: 4Gi
       nvidia.com/gpu: 1
 
