@@ -1,7 +1,7 @@
 images:
   jellyfin:
     repository: "jellyfin/jellyfin"
-    tag: 12.4
+    tag: "12.4"
 resources:
   jellyfin:
     requests:
